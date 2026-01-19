@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>후보자 공약 이행률 데모</title>
+    <style>
+        :root {
+            --bg: #0b1021;
+            --card: #121832;
+            --accent: #6cf0c2;
+            --text: #f2f6ff;
+            --muted: #9fb0d9;
+            --danger: #ff6b6b;
+            --shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+            background: radial-gradient(circle at 20% 20%, rgba(108,240,194,0.08), transparent 25%), radial-gradient(circle at 80% 0%, rgba(108,180,240,0.06), transparent 25%), var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+        }
+        header {
+            padding: 24px 28px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            position: sticky;
+            top: 0;
+            background: rgba(11,16,33,0.85);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            z-index: 10;
+        }
+        h1 { margin: 0; font-size: 22px; letter-spacing: -0.02em; }
+        main {
+            padding: 24px;
+            max-width: 1200px;
+            margin: 0 auto 80px;
+            display: grid;
+            gap: 20px;
+            grid-template-columns: 2fr 1.2fr;
+            align-items: start;
+        }
+        .card {
+            background: linear-gradient(145deg, #121a37, #0f142b);
+            border: 1px solid rgba(255,255,255,0.05);
+            border-radius: 16px;
+            padding: 18px;
+            box-shadow: var(--shadow);
+        }
+        .section-title {
+            margin: 0 0 12px;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .tag { padding: 3px 8px; border-radius: 999px; background: rgba(108,240,194,0.12); color: var(--accent); font-size: 12px; }
+        .row { display: flex; gap: 12px; flex-wrap: wrap; }
+        input, button, select, textarea {
+            font: inherit;
+            color: var(--text);
+            border-radius: 10px;
+            border: 1px solid rgba(255,255,255,0.1);
+            background: rgba(255,255,255,0.04);
+            padding: 10px 12px;
+            outline: none;
+        }
+        input:focus, textarea:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(108,240,194,0.12); }
+        button {
+            cursor: pointer;
+            background: linear-gradient(120deg, #2be4ac, #4dd3ff);
+            color: #062026;
+            font-weight: 700;
+            border: none;
+            transition: transform 120ms ease, box-shadow 120ms ease;
+        }
+        button:hover { transform: translateY(-1px); box-shadow: 0 8px 20px rgba(77,211,255,0.25); }
+        .pill {
+            border-radius: 999px;
+            padding: 8px 12px;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .candidate-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+        .candidate { padding: 14px; border-radius: 14px; border: 1px solid rgba(255,255,255,0.06); background: rgba(255,255,255,0.02); cursor: pointer; transition: border-color 120ms ease, transform 120ms ease; }
+        .candidate:hover { border-color: var(--accent); transform: translateY(-2px); }
+        .candidate.active { border-color: var(--accent); box-shadow: 0 6px 16px rgba(108,240,194,0.15); }
+        .avatar { width: 52px; height: 52px; border-radius: 50%; background: linear-gradient(135deg, #3b82f6, #8b5cf6); display: grid; place-items: center; font-weight: 700; color: #fff; }
+        .muted { color: var(--muted); font-size: 13px; }
+        .progress-wrap { margin-top: 10px; }
+        .progress-bar { height: 8px; border-radius: 999px; background: rgba(255,255,255,0.07); overflow: hidden; }
+        .progress-bar span { display: block; height: 100%; background: linear-gradient(120deg, #2be4ac, #4dd3ff); }
+        .pledge { padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.04); background: rgba(255,255,255,0.02); margin-bottom: 8px; }
+        .status { padding: 2px 8px; border-radius: 8px; font-size: 12px; }
+        .status.done { background: rgba(108,240,194,0.15); color: var(--accent); }
+        .status.progress { background: rgba(255,215,128,0.12); color: #ffd780; }
+        .status.todo { background: rgba(255,107,107,0.12); color: var(--danger); }
+        .split { display: grid; gap: 12px; }
+        .community-list { display: grid; gap: 10px; }
+        .post { border-radius: 12px; border: 1px solid rgba(255,255,255,0.05); padding: 10px 12px; background: rgba(255,255,255,0.02); }
+        .table { width: 100%; border-collapse: collapse; }
+        .table th, .table td { padding: 10px 8px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); }
+        .table th { color: var(--muted); font-weight: 600; }
+        .flex-between { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+        .auth { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+        .notice { background: rgba(255,255,255,0.05); padding: 10px 12px; border-radius: 12px; border: 1px dashed rgba(255,255,255,0.12); font-size: 13px; color: var(--muted); }
+        @media (max-width: 900px) {
+            main { grid-template-columns: 1fr; padding: 18px; }
+            header { flex-wrap: wrap; position: static; }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>후보자 공약 이행률 데모</h1>
+        <div class="row" id="auth-status">
+            <span class="muted">로그인 필요</span>
+            <button onclick="openAuth()">로그인 / 회원가입</button>
+        </div>
+    </header>
+
+    <main>
+        <section class="card">
+            <div class="flex-between">
+                <div>
+                    <div class="section-title">후보자 검색</div>
+                    <p class="muted">공약 이행률과 테마주 정보를 한눈에 확인하세요.</p>
+                </div>
+                <div class="tag">데모 데이터</div>
+            </div>
+            <div class="row" style="margin: 10px 0 14px;">
+                <input id="search" placeholder="이름, 정당, 공약 키워드로 검색" style="flex:1" oninput="renderCandidates()">
+                <select id="party-filter" onchange="renderCandidates()">
+                    <option value="">전체 정당</option>
+                </select>
+            </div>
+            <div id="candidate-list" class="candidate-list"></div>
+        </section>
+
+        <section class="card split">
+            <div>
+                <div class="section-title">마이페이지</div>
+                <div class="notice" id="mypage-notice">로그인 후 즐겨찾기와 활동 내역을 확인하세요.</div>
+                <div id="mypage"></div>
+            </div>
+            <div>
+                <div class="section-title">커뮤니티</div>
+                <div class="notice">익명으로 의견을 남길 수 있습니다. (로컬 저장)</div>
+                <div class="row">
+                    <input id="post-text" placeholder="오늘 본 공약, 이슈를 공유하세요" style="flex:1">
+                    <button onclick="addPost()">등록</button>
+                </div>
+                <div id="community" class="community-list"></div>
+            </div>
+            <div>
+                <div class="section-title">테마주(데모)</div>
+                <table class="table" id="themes">
+                    <thead>
+                        <tr><th>후보자</th><th>종목</th><th>코드</th><th>등락</th></tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="card" style="grid-column: 1 / -1;">
+            <div class="flex-between">
+                <div class="section-title">공약 상세</div>
+                <div class="row">
+                    <button id="fav-btn" onclick="toggleFavorite()" style="display:none">즐겨찾기</button>
+                </div>
+            </div>
+            <div id="detail" class="muted">후보자를 선택하세요.</div>
+        </section>
+
+        <section class="card" style="grid-column: 1 / -1;">
+            <div class="section-title">로그인 / 회원가입</div>
+            <div class="auth">
+                <div>
+                    <div class="muted">새 계정을 만들어주세요.</div>
+                    <input id="signup-name" placeholder="이름">
+                    <input id="signup-email" placeholder="이메일">
+                    <input id="signup-pass" placeholder="비밀번호" type="password">
+                    <button onclick="signup()">회원가입</button>
+                </div>
+                <div>
+                    <div class="muted">기존 계정으로 로그인.</div>
+                    <input id="login-email" placeholder="이메일">
+                    <input id="login-pass" placeholder="비밀번호" type="password">
+                    <button onclick="login()">로그인</button>
+                    <button style="margin-top:6px; background: rgba(255,255,255,0.08); color: var(--text);" onclick="logout()">로그아웃</button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        // DB 연동 포인트: 이후 실제 후보/공약 데이터를 API/DB에서 받아오면 candidates를 삭제하고 fetch/axios 결과로 대체하세요.
+        const candidates = [
+            {
+                id: "cand-a",
+                name: "김세아",
+                party: "바른미래",
+                region: "서울",
+                pledges: [
+                    { title: "청년 일자리 50만개", progress: 80, status: "이행 중" },
+                    { title: "스타트업 규제 샌드박스 확대", progress: 60, status: "이행 중" },
+                    { title: "친환경 대중교통 전환", progress: 35, status: "계획" }
+                ],
+                theme: { name: "세아이노베이션", symbol: "SEA", change: 2.8 }
+            },
+            {
+                id: "cand-b",
+                name: "이도윤",
+                party: "국민참여",
+                region: "부산",
+                pledges: [
+                    { title: "해양 산업 특구 조성", progress: 55, status: "이행 중" },
+                    { title: "어민 연료 보조 확대", progress: 70, status: "이행 중" },
+                    { title: "항만 친환경화", progress: 25, status: "계획" }
+                ],
+                theme: { name: "도윤해양", symbol: "DYM", change: -1.4 }
+            },
+            {
+                id: "cand-c",
+                name: "박은주",
+                party: "녹색연대",
+                region: "광주",
+                pledges: [
+                    { title: "도심 숲 100개 조성", progress: 45, status: "이행 중" },
+                    { title: "재생에너지 40% 달성", progress: 20, status: "계획" },
+                    { title: "기후위기 기금 설치", progress: 75, status: "이행 중" }
+                ],
+                theme: { name: "에코주", symbol: "ECO", change: 4.2 }
+            }
+        ];
+
+        const partySelect = document.getElementById("party-filter");
+        const listEl = document.getElementById("candidate-list");
+        const detailEl = document.getElementById("detail");
+        const favBtn = document.getElementById("fav-btn");
+        const mypage = document.getElementById("mypage");
+        const mypageNotice = document.getElementById("mypage-notice");
+        const authStatus = document.getElementById("auth-status");
+        const communityEl = document.getElementById("community");
+        const themesBody = document.querySelector("#themes tbody");
+
+        let selected = null;
+
+        // DB 연동 포인트: 사용자/세션/즐겨찾기는 현재 로컬스토리지 사용. 로그인·회원가입·즐겨찾기를 서버 API로 바꾸면 아래 저장/조회 부분을 교체하세요.
+        function loadUsers() {
+            return JSON.parse(localStorage.getItem("users") || "[]");
+        }
+        function saveUsers(users) {
+            localStorage.setItem("users", JSON.stringify(users));
+        }
+        function currentUser() {
+            return JSON.parse(localStorage.getItem("session") || "null");
+        }
+        function setSession(user) {
+            localStorage.setItem("session", JSON.stringify(user));
+            renderAuthStatus();
+            renderMypage();
+        }
+        function openAuth() {
+            document.querySelector("main").scrollIntoView({ behavior: "smooth" });
+        }
+
+        function signup() {
+            const name = document.getElementById("signup-name").value.trim();
+            const email = document.getElementById("signup-email").value.trim();
+            const pass = document.getElementById("signup-pass").value.trim();
+            if (!name || !email || !pass) return alert("모든 항목을 입력하세요.");
+            const users = loadUsers();
+            if (users.find(u => u.email === email)) return alert("이미 가입된 이메일입니다.");
+            users.push({ name, email, pass, favorites: [] });
+            saveUsers(users);
+            alert("가입 완료! 로그인 해주세요.");
+        }
+        function login() {
+            const email = document.getElementById("login-email").value.trim();
+            const pass = document.getElementById("login-pass").value.trim();
+            const user = loadUsers().find(u => u.email === email && u.pass === pass);
+            if (!user) return alert("이메일 또는 비밀번호를 확인하세요.");
+            setSession(user);
+            alert(`반갑습니다, ${user.name}님`);
+        }
+        function logout() {
+            localStorage.removeItem("session");
+            renderAuthStatus();
+            renderMypage();
+        }
+
+        function renderAuthStatus() {
+            const user = currentUser();
+            if (!user) {
+                authStatus.innerHTML = `<span class="muted">로그인 필요</span><button onclick="openAuth()">로그인 / 회원가입</button>`;
+            } else {
+                authStatus.innerHTML = `<div class="pill" style="background:rgba(108,240,194,0.15); color:var(--accent);">👤 ${user.name}</div><button style="background:rgba(255,255,255,0.08); color:var(--text);" onclick="logout()">로그아웃</button>`;
+            }
+        }
+
+        function avgProgress(pledges) {
+            if (!pledges.length) return 0;
+            return Math.round(pledges.reduce((s, p) => s + p.progress, 0) / pledges.length);
+        }
+
+        function renderCandidates() {
+            const keyword = document.getElementById("search").value.trim().toLowerCase();
+            const party = partySelect.value;
+            listEl.innerHTML = "";
+            const filtered = candidates.filter(c => {
+                const matchKeyword = [c.name, c.party, c.region, ...c.pledges.map(p => p.title)].some(v => v.toLowerCase().includes(keyword));
+                const matchParty = party ? c.party === party : true;
+                return matchKeyword && matchParty;
+            });
+            filtered.forEach(c => {
+                const card = document.createElement("div");
+                card.className = "candidate" + (selected?.id === c.id ? " active" : "");
+                card.onclick = () => selectCandidate(c);
+                card.innerHTML = `
+                    <div class="flex-between">
+                        <div class="row" style="align-items:center;">
+                            <div class="avatar">${c.name.slice(0,2)}</div>
+                            <div>
+                                <div style="font-weight:700">${c.name}</div>
+                                <div class="muted">${c.party} · ${c.region}</div>
+                            </div>
+                        </div>
+                        <div class="pill" style="background:rgba(108,240,194,0.12); color:var(--accent);">${avgProgress(c.pledges)}%</div>
+                    </div>
+                    <div class="progress-wrap">
+                        <div class="progress-bar"><span style="width:${avgProgress(c.pledges)}%"></span></div>
+                    </div>
+                `;
+                listEl.appendChild(card);
+            });
+        }
+
+        function selectCandidate(c) {
+            selected = c;
+            document.querySelectorAll(".candidate").forEach(el => el.classList.remove("active"));
+            renderCandidates();
+            renderDetail();
+            renderThemes();
+            updateFavButton();
+        }
+
+        function statusClass(status) {
+            if (status.includes("완료") || status.includes("이행")) return "done";
+            if (status.includes("중")) return "progress";
+            return "todo";
+        }
+
+        function renderDetail() {
+            if (!selected) {
+                detailEl.innerHTML = '<div class="muted">후보자를 선택하세요.</div>';
+                favBtn.style.display = "none";
+                return;
+            }
+            favBtn.style.display = "inline-flex";
+            detailEl.innerHTML = `
+                <div class="row" style="align-items:center;">
+                    <div class="avatar" style="width:64px;height:64px;">${selected.name.slice(0,2)}</div>
+                    <div>
+                        <div style="font-size:20px; font-weight:700;">${selected.name}</div>
+                        <div class="muted">${selected.party} · ${selected.region}</div>
+                        <div class="pill" style="background:rgba(108,240,194,0.12); color:var(--accent); margin-top:6px;">평균 이행률 ${avgProgress(selected.pledges)}%</div>
+                    </div>
+                </div>
+                <div style="margin-top:14px;">
+                    ${selected.pledges.map(p => `
+                        <div class="pledge">
+                            <div class="flex-between">
+                                <div>${p.title}</div>
+                                <div class="status ${statusClass(p.status)}">${p.status}</div>
+                            </div>
+                            <div class="progress-bar" style="margin-top:8px;"><span style="width:${p.progress}%"></span></div>
+                        </div>
+                    `).join("")}
+                </div>
+            `;
+        }
+
+        function renderMypage() {
+            const user = currentUser();
+            if (!user) {
+                mypage.innerHTML = "";
+                mypageNotice.style.display = "block";
+                return;
+            }
+            mypageNotice.style.display = "none";
+            const favorites = user.favorites || [];
+            mypage.innerHTML = `
+                <div class="pill" style="background:rgba(108,240,194,0.12); color:var(--accent); margin-bottom:10px;">${user.name} (${user.email})</div>
+                <div class="muted">즐겨찾기 후보자</div>
+                ${favorites.length ? favorites.map(id => {
+                    const c = candidates.find(c => c.id === id);
+                    return c ? `<div class="pledge">${c.name} · ${c.party}</div>` : "";
+                }).join("") : '<div class="muted">아직 없습니다.</div>'}
+            `;
+        }
+
+        function updateFavButton() {
+            const user = currentUser();
+            if (!user || !selected) { favBtn.textContent = "즐겨찾기"; return; }
+            const isFav = (user.favorites || []).includes(selected.id);
+            favBtn.textContent = isFav ? "즐겨찾기 해제" : "즐겨찾기";
+        }
+
+        function toggleFavorite() {
+            const user = currentUser();
+            if (!user) return alert("로그인 후 사용 가능합니다.");
+            if (!selected) return alert("후보자를 선택하세요.");
+            user.favorites = user.favorites || [];
+            const idx = user.favorites.indexOf(selected.id);
+            if (idx >= 0) user.favorites.splice(idx, 1);
+            else user.favorites.push(selected.id);
+            const users = loadUsers().map(u => u.email === user.email ? user : u);
+            saveUsers(users);
+            setSession(user);
+            updateFavButton();
+        }
+
+        // DB 연동 포인트: 커뮤니티 글도 로컬스토리지 사용. 게시글 목록 조회/생성 시 서버 API 호출로 교체하고, 낙관적 업데이트 로직만 남겨도 됩니다.
+        function loadPosts() {
+            return JSON.parse(localStorage.getItem("posts") || "[]");
+        }
+        function savePosts(list) {
+            localStorage.setItem("posts", JSON.stringify(list));
+        }
+        function addPost() {
+            const text = document.getElementById("post-text").value.trim();
+            if (!text) return;
+            const user = currentUser();
+            const name = user ? user.name : "익명";
+            const post = { id: Date.now(), name, text, ts: new Date().toLocaleString() };
+            const list = [post, ...loadPosts()].slice(0, 20);
+            savePosts(list);
+            document.getElementById("post-text").value = "";
+            renderCommunity();
+        }
+        function renderCommunity() {
+            const list = loadPosts();
+            communityEl.innerHTML = list.length ? list.map(p => `
+                <div class="post">
+                    <div class="flex-between">
+                        <div><strong>${p.name}</strong></div>
+                        <div class="muted" style="font-size:12px;">${p.ts}</div>
+                    </div>
+                    <div>${p.text}</div>
+                </div>
+            `).join("") : '<div class="muted">아직 글이 없습니다.</div>';
+        }
+
+        function renderThemes() {
+            themesBody.innerHTML = candidates.map(c => `
+                <tr>
+                    <td>${c.name}</td>
+                    <td>${c.theme.name}</td>
+                    <td>${c.theme.symbol}</td>
+                    <td style="color:${c.theme.change >= 0 ? 'var(--accent)' : 'var(--danger)'}">${c.theme.change >=0 ? '+' : ''}${c.theme.change}%</td>
+                </tr>
+            `).join("");
+        }
+
+        function initFilters() {
+            const parties = Array.from(new Set(candidates.map(c => c.party)));
+            parties.forEach(p => {
+                const opt = document.createElement("option");
+                opt.value = p;
+                opt.textContent = p;
+                partySelect.appendChild(opt);
+            });
+        }
+
+        function hydrateSession() {
+            const users = loadUsers();
+            const session = currentUser();
+            if (session) {
+                const fresh = users.find(u => u.email === session.email);
+                if (fresh) setSession(fresh);
+            }
+        }
+
+        function bootstrap() {
+            initFilters();
+            hydrateSession();
+            renderAuthStatus();
+            renderCandidates();
+            renderCommunity();
+            renderThemes();
+            renderDetail();
+            renderMypage();
+        }
+        bootstrap();
+    </script>
+</body>
+</html>
